@@ -13,3 +13,4 @@ supersecretkey
 todelete
 vars
 veysur
+minimatch

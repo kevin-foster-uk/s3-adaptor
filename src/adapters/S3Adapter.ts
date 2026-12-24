@@ -128,6 +128,7 @@ export class S3Adapter extends BaseAdapter {
           Bucket: params.Bucket,
           Prefix: params.Prefix,
           MaxKeys: params.MaxKeys,
+          StartAfter: params.StartAfter,
         }),
       )
       return {
@@ -152,7 +153,10 @@ export class S3Adapter extends BaseAdapter {
         Key: params.Key,
         ContentType: params.ContentType,
       })
-      return getSignedUrl(this.client, cmd, { expiresIn })
+      // The presigner leaves content-type unsigned unless asked, which would
+      // let the uploader store the object as any type.
+      const signableHeaders = params.ContentType ? new Set(['content-type']) : undefined
+      return getSignedUrl(this.client, cmd, { expiresIn, signableHeaders })
     }
     const cmd = new GetObjectCommand({
       Bucket: params.Bucket,

@@ -95,6 +95,19 @@ describe('LocalAdapter', () => {
       expect(result.IsTruncated).toBe(false)
     })
 
+    it('pages through keys in order with StartAfter', async () => {
+      const { adapter } = makeAdapter()
+      for (const Key of ['c.txt', 'a.txt', 'b.txt']) {
+        await adapter.putObject({ Bucket: 'private', Key, Body: 'x' })
+      }
+      const first = await adapter.listObjects({ Bucket: 'private', MaxKeys: 2 })
+      const rest = await adapter.listObjects({ Bucket: 'private', MaxKeys: 2, StartAfter: 'b.txt' })
+      expect(first.Contents.map((c) => c.Key)).toEqual(['a.txt', 'b.txt'])
+      expect(first.IsTruncated).toBe(true)
+      expect(rest.Contents.map((c) => c.Key)).toEqual(['c.txt'])
+      expect(rest.IsTruncated).toBe(false)
+    })
+
     it('filters by prefix', async () => {
       const { adapter } = makeAdapter()
       await adapter.putObject({ Bucket: 'private', Key: 'images/a.png', Body: 'a' })

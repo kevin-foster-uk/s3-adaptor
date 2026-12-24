@@ -50,6 +50,8 @@ export interface ListObjectsParams {
   Bucket: string
   Prefix?: string
   MaxKeys?: number
+  /** List only keys sorting after this one: pass the last key to read the next page. */
+  StartAfter?: string
 }
 
 export interface CopyObjectParams {

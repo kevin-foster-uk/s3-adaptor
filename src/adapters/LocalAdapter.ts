@@ -170,7 +170,7 @@ export class LocalAdapter extends BaseAdapter {
   }
 
   async listObjects(params: ListObjectsParams): Promise<ListObjectsResult> {
-    const { Bucket, Prefix = '', MaxKeys } = params
+    const { Bucket, Prefix = '', MaxKeys, StartAfter } = params
     validateBucket(Bucket)
     const bucketDir = path.join(this.config.storagePath, Bucket)
 
@@ -187,9 +187,13 @@ export class LocalAdapter extends BaseAdapter {
       const base = path.basename(f)
       return !base.startsWith('.') && !base.endsWith(metaSuffix) && rel.startsWith(Prefix)
     })
+    // Key order, as S3 returns it, so that StartAfter can page through a listing
+    const keyOf = (f: string) => path.relative(bucketDir, f).replace(/\\/g, '/')
+    filtered.sort((a, b) => (keyOf(a) < keyOf(b) ? -1 : 1))
+    const remaining = StartAfter ? filtered.filter((f) => keyOf(f) > StartAfter) : filtered
 
-    const limited = MaxKeys !== undefined ? filtered.slice(0, MaxKeys) : filtered
-    const isTruncated = MaxKeys !== undefined && filtered.length > MaxKeys
+    const limited = MaxKeys !== undefined ? remaining.slice(0, MaxKeys) : remaining
+    const isTruncated = MaxKeys !== undefined && remaining.length > MaxKeys
 
     const contents = await Promise.all(
       limited.map(async (f) => {
